@@ -1,20 +1,20 @@
 // Isolated compiled UI: every request is fulfilled locally, no server or provider.
-// npm install --prefix /tmp/reader-fidelity-ui playwright
-// node scripts/verify-reader.mjs [dist directory] [artifact directory]
-import { chromium } from '/tmp/reader-fidelity-ui/node_modules/playwright/index.mjs';
+// Setup and limits: docs/browser-verification.md
+// npm run verify:reader -- [dist directory] [artifact directory]
+import { chromium } from 'playwright';
 import { readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const build = path.resolve(process.argv[2] || 'dist');
-const artifacts = process.argv[3] || '/tmp/reader-fidelity-ui/artifacts';
+const artifacts = path.resolve(process.argv[3] || '.local/browser-verification/reader');
 await mkdir(artifacts, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1140/chrome-mac/Chromium.app/Contents/MacOS/Chromium`, headless: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const errors = [], unexpected = [], sent = [];
 page.on('pageerror', e => errors.push(String(e)));
 const fixture = '# Reader fidelity\n\nA comfortable paragraph with **strong text**, *emphasis*, and a [next document](next.md).\n\n## Details\n\n- First item\n- Second item\n\n> A quiet quotation.\n\n| Name | Value |\n| --- | --- |\n| Alpha | Beta |\n\n```ts\n' + 'const wide = "' + 'x'.repeat(300) + '";\n```\n\n<script>window.ATTACK=true</script>\n<img src="https://evil.invalid/attack.png">\n\n' + 'More readable content.\n\n'.repeat(90);
-let selected = '/fixtures/index.md', fail = false, changed = false;
+let fail = false, changed = false;
 let state = { messages: [], busy: false, error: null, activity: '', steering: [], context: null, sessionId: 'one' };
 await page.addInitScript(() => {
   window.EventSource = class {
@@ -26,7 +26,7 @@ await page.route('**/*', async route => {
   const url = new URL(route.request().url());
   if (url.hostname !== 'reader.test') { unexpected.push(url.href); return route.abort(); }
   const json = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
-  if (url.pathname === '/api/documents/pick') return json({ path: selected });
+  if (url.pathname === '/api/documents/tree') return json({ entries: [{ path: '/fixtures/index.md', name: 'index.md' }] });
   if (url.pathname === '/api/documents/resolve') {
     assert.equal(url.searchParams.get('link'), 'next.md');
     return json({ path: '/fixtures/next.md' });
@@ -97,7 +97,13 @@ async function assertFullScreenChat() {
 try {
   await page.goto('https://reader.test/');
   const input = page.getByRole('textbox', { name: 'Message Pi' });
-  const open = page.getByRole('button', { name: 'Open document', exact: true }).first();
+  const docs = page.getByRole('button', { name: 'Project docs', exact: true });
+  const drawer = page.getByRole('dialog', { name: 'Project docs', exact: false });
+  const open = { click: async () => {
+    await docs.click();
+    await drawer.getByRole('button', { name: 'index.md', exact: true }).click();
+    await drawer.waitFor({ state: 'hidden' });
+  } };
   await assertFullScreenChat();
   await input.fill('Keep my draft'); await open.click();
   await page.getByRole('heading', { name: 'Reader fidelity', exact: true }).waitFor();
@@ -133,7 +139,10 @@ try {
   await page.getByRole('link', { name: 'next document' }).click();
   await page.getByRole('heading', { name: 'Distinct next document' }).waitFor();
   assert.equal(await input.inputValue(), 'Keep my draft');
-  selected = null; await open.click();
+  await docs.click();
+  await drawer.waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'hidden' });
   await page.getByRole('heading', { name: 'Distinct next document' }).waitFor();
   await page.reload(); await page.getByRole('heading', { name: 'Distinct next document' }).waitFor();
   assert(Number(await page.evaluate(() => localStorage.getItem('chat-width'))) > before.width);
@@ -145,7 +154,7 @@ try {
   assert(await input.evaluate((element, original) => element === original, composerBeforeClose));
   assert.equal(await page.evaluate(() => localStorage.getItem('chat-width')), splitWidth);
   await page.screenshot({ path: `${artifacts}/closed-desktop.png` });
-  selected = '/fixtures/index.md'; fail = true; await open.click();
+  fail = true; await open.click();
   await page.getByText('Fixture missing', { exact: false }).waitFor();
   fail = false; await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await page.getByRole('heading', { name: 'Reader fidelity', exact: true }).waitFor();
@@ -193,6 +202,6 @@ try {
   await assertFullScreenChat();
   await page.screenshot({ path: `${artifacts}/closed-wide.png` });
   assert.deepEqual(errors, []); assert.deepEqual(unexpected, []);
-  console.log('PASS: layout-aware header width/gutters/centered brand at desktop/wide/tablet/narrow sizes, open/draft, rendering safety, settings, pointer/keyboard resize, independent scroll, relative link, cancel, reload/width, full-screen chat initially and after close/reopen on desktop/narrow with preserved composer/draft/width, error/retry, switch chat, mocked send/steer/stop/reply/refresh, narrow reachability; no JS errors or external requests.');
+  console.log('PASS: layout-aware header width/gutters/centered brand at desktop/wide/tablet/narrow sizes, open/draft, rendering safety, settings, pointer/keyboard resize, independent scroll, relative link, drawer dismissal, reload/width, full-screen chat initially and after close/reopen on desktop/narrow with preserved composer/draft/width, error/retry, switch chat, mocked send/steer/stop/reply/refresh, narrow reachability; no JS errors or external requests.');
   }
 } finally { await browser.close(); }

@@ -29,6 +29,7 @@ is in [`experiments/adaptation-loop/protocol.md`](experiments/adaptation-loop/pr
 
 The **[working wiki](docs/wiki/index.md)** maps the ideas, open questions, and evidence
 behind the project. It's evolving synthesis, not a roadmap or specification.
+See the **[roadmap](ROADMAP.md)** for current priorities and links to implementation issues.
 
 The installer below starts you from `starter`. To work in the workshop instead, pass
 `--branch trunk` to the piped installer with a separate `--dir PATH`, or clone this branch
@@ -153,6 +154,9 @@ make test     # Backend and frontend logic tests (no model calls)
 make build    # Type-check and build the frontend
 make format   # Format/lint-fix Python
 ```
+
+For isolated reader UI checks, see [browser verification](docs/browser-verification.md)
+for browser setup, `npm run verify:reader`, platform limitations, and evidence boundaries.
 
 ## Intentionally limited
 

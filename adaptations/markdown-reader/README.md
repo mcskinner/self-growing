@@ -14,7 +14,7 @@ A mixed implementation was distilled with the existing adapt skill, then indepen
 - [Verification recipe](verification-recipe.md): behavioral actions and assertions, added after the initial attempts rather than silently injected into their inputs.
 - [Candidate instruction addition](candidates/relative-markdown-navigation.md): one proposed sentence arising from the gap. The navigation requirement is now included in the revised description for a fresh fidelity retry; it was absent from the frozen first description.
 
-Each application contains its input snapshot, prompt/brief, applier feedback, coordinator review, patch, commit provenance/links, and evaluation results/logs. Commit links are not guaranteed to resolve until branches are pushed. Browser scripts are exact execution artifacts with local dependency assumptions, not a newly packaged test framework.
+Each application contains its input snapshot, prompt/brief, applier feedback, coordinator review, patch, commit provenance/links, and evaluation results/logs. Commit links are not guaranteed to resolve until branches are pushed. Historical browser scripts are exact execution artifacts with local dependency assumptions, not a newly packaged test framework. The maintained workshop regression check now has pinned project dependencies and documented clean-checkout setup: see [browser verification](../../docs/browser-verification.md). This does not change the frozen application inputs or their original evidence.
 
 ## What we learned
 
