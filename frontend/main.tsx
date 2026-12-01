@@ -190,7 +190,6 @@ function Chat({ state, connected, docsOpen, onToggleDocs, quote, onQuoteAdded }:
 
   async function changeChat(sessionId?: string) {
     if (switchingBlocked || sessionId === state.sessionId) return;
-    if (!sessionId && !window.confirm('Start a fresh chat? This conversation stays saved. Your draft will stay with this chat.')) return;
     setStartingSession(true); setError(''); setHistoryOpen(false);
     try {
       await messages.pauseAndWait();
