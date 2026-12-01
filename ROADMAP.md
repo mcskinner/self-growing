@@ -13,6 +13,10 @@ do not imply that every capability belongs in the minimal starter.
   Retain the local FastAPI + CLI RPC approach. The local SDK-helper implementation,
   offline CLI 1.5.0/1.5.2 compatibility checks, and mocked browser checks pass;
   [real-account acceptance](docs/browser-login.md) remains pending.
+  Keep experimental capabilities, including browser login, on `trunk` for now.
+  Before considering a focused transfer to `starter`, validate login through a
+  successful CLI-backed chat in a new setup. Local clean-clone and mocked checks
+  alone do not satisfy this gate; no starter transfer is currently scheduled.
 
 ## Later, in order
 
