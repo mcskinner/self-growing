@@ -95,6 +95,31 @@ The optional `PI_LOGIN_TEST_CLI=/absolute/path/to/dist/cli.js` environment varia
 selects a different CLI build for `tests/browser-login.test.ts`; it is test-only.
 Compatibility with other SDK/CLI versions and other host platforms is unvalidated.
 
+### Clean-checkout handoff check
+
+2026-11-15: cloned commit `f08fed0` with `git clone --no-local --single-branch
+--branch trunk` into a fresh temporary checkout on macOS arm64. Only committed
+files were tested; unrelated working-tree changes were not copied. Node.js 22.23.2,
+Python 3.13.2, and uv were already installed on the host.
+
+- `uv sync --frozen` and `npm ci`: pass with new project dependency directories.
+- `sh -n install.sh` and `./install.sh --help`: pass. The eight mocked launcher
+  tests also pass; no second app server was started.
+- `make check`, `make test`, `make build`: pass (61 Python tests, 30 Node tests).
+  Launcher-inherited port/profile overrides were unset; provider/model tests use
+  isolated fake credentials and offline mode, not the owner's normal profile.
+- Installed Chromium into an empty `PLAYWRIGHT_BROWSERS_PATH`, then ran
+  `npm run verify:reader` and `npm run verify:login`: both pass.
+- The clean checkout's `git status --short` remained empty after validation.
+- The committed tree contains no tracked local state, credential files, dependencies,
+  or build artifacts. A regression test checks those paths and ignore rules. A
+  current-index scan of 340 files found no high-confidence provider-token/private-key
+  patterns; this is not a comprehensive secret scan or a Git-history audit.
+
+This validates a clean checkout/dependency/browser setup on this host—not fresh-OS
+provisioning, Linux support, another person's account, or a live first chat. Terminal
+login and the first successful provider-backed reply remain the second-user check.
+
 ### Owner-assisted real-account trial (completion review pending)
 
 1. After this agent turn ends and Python reloads, open Pi login in the running app.
