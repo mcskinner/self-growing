@@ -35,6 +35,36 @@ The installer below starts you from `starter`. To work in the workshop instead, 
 `--branch trunk` to the piped installer with a separate `--dir PATH`, or clone this branch
 and run `./install.sh` locally. Existing installations keep their current branch and edits.
 
+## Try the workshop from a checkout
+
+To try this branch (not the smaller `starter` kit):
+
+```sh
+git clone --branch trunk https://github.com/mcskinner/self-growing.git self-growing-workshop
+cd self-growing-workshop
+./install.sh
+```
+
+Use macOS, Linux, or WSL with Git installed; setup provisions missing tools as
+explained below. If you already have Pi credentials, they are reused. If Pi is
+already installed but you have not logged in, use `./install.sh --login` instead:
+choose `/login` in Pi, then **Ctrl+D** to continue into the app. Terminal login is
+the recommended setup path; the workshop's browser login is experimental.
+
+Open the URL printed by the launcher (usually `http://127.0.0.1:5173`). Confirm the
+header says **Connected**, then send a small request such as “Reply with ready; do
+not change files.” A model request may incur provider charges. A successful reply
+is the first-run acceptance check—not just a successful login page.
+
+If login or a provider request fails, stop the launcher, run `./install.sh --login`,
+and retry with a model your provider account can access. `PI_MODEL` below selects
+the model; logging in to a provider does not change an explicit model selection.
+Do not paste credentials or authorization codes into chat. If the page cannot
+connect, keep the launcher terminal open and check its errors and printed URL.
+
+For an existing checkout, stop the app before `git pull --ff-only`, then rerun
+`./install.sh` to update dependencies. The installer itself does not pull updates.
+
 ## Start
 
 The installer can clone the repository and launch the stack for you:
@@ -64,7 +94,10 @@ open; **Ctrl+C** stops the stack. Running the launcher again reuses an instance 
 started by this launcher in the same checkout instead of reinstalling its dependencies.
 
 Already installed Pi? Its existing login is reused. Use `./install.sh --login` to open Pi's
-login flow first, or `./install.sh --no-login` when credentials are already configured.
+terminal login flow first, or `./install.sh --no-login` when credentials are already configured.
+The workshop also offers **experimental** browser-guided OAuth through the header's
+**Pi login** person icon. Its real-account handoff remains unresolved; use terminal
+login for reliable setup. See [browser login](docs/browser-login.md) for details.
 `./install.sh --no-open` starts without opening a browser. The piped installer accepts the
 same flags, plus `--branch REF` (default: `starter`), `--dir PATH`, and `--repo URL` for forks. The local installs are reused on
 later launches; run `./install.sh` again after closing the terminal.
@@ -76,7 +109,8 @@ The RPC integration is tested with Pi 1.5.0; that is the launcher's pinned Pi ve
 
 For example: “Turn this into a simple meal planner, keeping the chat available.”
 
-Pi uses its existing credentials and default model. Nothing secret goes into the browser.
+Pi uses its existing credentials and default model. Provider credentials stay server-side;
+experimental browser login may display authorization links and one-time device codes.
 To choose a model explicitly:
 
 ```sh
@@ -165,6 +199,12 @@ commands with your user permissions, including outside this repository. Loopback
 Host checks, and Origin checks reduce browser attacks; they are not a sandbox. Do not expose
 these servers through a tunnel or public interface. Use Git to review and recover changes.
 Project-local Pi resources are explicitly trusted (`--approve`).
+
+Git does not ship `.local/` (including saved chats), installed dependencies, builds,
+`.env` files, or root `auth.json`/`credentials.json`. Pi's normal credential store
+lives outside the checkout unless you explicitly select another profile. Share a
+Git checkout, not an archive of your working directory; never force-add local state.
+These ignore rules do not remove files already committed to Git history.
 
 One selected conversation and one turn at a time; no background agents. No accounts, uploads, model picker,
 artifacts panel, or project management. Unsupported extension dialogs are cancelled rather

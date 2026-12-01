@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["frontend", "vite.config.ts"]
+  "include": ["frontend", "vite.config.ts", "scripts/browser-login.ts", "tests/browser-login.test.ts"]
 }

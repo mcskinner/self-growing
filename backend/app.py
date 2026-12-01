@@ -12,6 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.documents import router as documents_router
 from backend.history import saved_sessions, session_file, title
+from backend.login import Login
 from backend.pi import connect, select_session
 
 
@@ -209,12 +210,14 @@ class Chat:
 
 
 chat = Chat()
+login = Login()
 
 
 @asynccontextmanager
 async def lifespan(app):
     await chat.restore()
     yield
+    await login.cancel()
     if chat.task and not chat.task.done():
         chat.task.cancel()
         try:
@@ -237,12 +240,62 @@ async def local_only(request: Request, call_next):
         from fastapi.responses import JSONResponse
 
         return JSONResponse({"detail": "Untrusted origin"}, status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    if request.url.path.startswith("/api/login"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 class Prompt(BaseModel):
     message: str = Field(min_length=1, max_length=100_000)
     sessionId: str | None = None
+
+
+class LoginStart(BaseModel):
+    provider: str = Field(min_length=1, max_length=128, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]*$")
+
+
+class LoginAnswer(BaseModel):
+    loginId: str = Field(min_length=1, max_length=128)
+    promptId: str = Field(min_length=1, max_length=128)
+    value: str = Field(max_length=16_384)
+
+
+class LoginCancel(BaseModel):
+    loginId: str = Field(min_length=1, max_length=128)
+
+
+@app.get("/api/login/providers")
+async def login_providers():
+    return await login.providers()
+
+
+@app.get("/api/login")
+async def login_status():
+    return login.snapshot()
+
+
+@app.post("/api/login/start", status_code=202)
+async def login_start(body: LoginStart):
+    if chat.busy or chat.reloading or login.active:
+        raise HTTPException(409, "Finish the current run or login before starting Pi login")
+    providers = (await login.providers())["providers"]
+    if not any(provider["id"] == body.provider for provider in providers):
+        raise HTTPException(422, "Provider does not support browser OAuth login")
+    # Provider discovery yields; recheck before reserving the login slot.
+    if chat.busy or chat.reloading:
+        raise HTTPException(409, "Finish the current run before starting Pi login")
+    return login.start(body.provider)
+
+
+@app.post("/api/login/answer")
+async def login_answer(body: LoginAnswer):
+    return await login.answer(body.loginId, body.promptId, body.value)
+
+
+@app.post("/api/login/cancel")
+async def login_cancel(body: LoginCancel):
+    return await login.cancel(body.loginId)
 
 
 @app.get("/api/state")
@@ -252,6 +305,8 @@ async def state():
 
 @app.post("/api/chat", status_code=202)
 async def prompt(body: Prompt):
+    if login.active:
+        raise HTTPException(409, "Finish or cancel Pi login before sending a message")
     if body.sessionId is not None and body.sessionId != chat.session_id:
         raise HTTPException(412, "The selected chat changed. Reload before sending again.")
     if not body.message.strip():
@@ -279,6 +334,8 @@ async def prompt(body: Prompt):
 
 @app.post("/api/session/new")
 async def new_session(request: Request):
+    if login.active:
+        raise HTTPException(409, "Finish or cancel Pi login before changing chats")
     expected = request.headers.get("x-session-id")
     if expected and expected != chat.session_id:
         raise HTTPException(412, "The selected chat changed. Reload before starting a new chat.")
@@ -335,6 +392,8 @@ class SwitchSession(BaseModel):
 
 @app.post("/api/session/switch")
 async def switch_session(body: SwitchSession):
+    if login.active:
+        raise HTTPException(409, "Finish or cancel Pi login before changing chats")
     if body.expectedSessionId is not None and body.expectedSessionId != chat.session_id:
         raise HTTPException(412, "The selected chat changed. Reload before switching again.")
     if chat.busy:
@@ -382,7 +441,7 @@ async def switch_session(body: SwitchSession):
 
 @app.post("/api/prepare-reload")
 async def prepare_reload():
-    if chat.busy:
+    if chat.busy or login.active:
         raise HTTPException(409, "A turn is running")
     chat.reloading = True
     return {"ok": True}

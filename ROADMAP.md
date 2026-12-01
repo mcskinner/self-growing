@@ -10,8 +10,9 @@ do not imply that every capability belongs in the minimal starter.
 ## Next
 
 - [#2: Browser-guided Pi login](https://github.com/mcskinner/self-growing/issues/2).
-  Keep the local FastAPI + CLI RPC approach; recheck the proposed integration against
-  the installed Pi version before implementation.
+  Retain the local FastAPI + CLI RPC approach. The local SDK-helper implementation,
+  offline CLI 1.5.0/1.5.2 compatibility checks, and mocked browser checks pass;
+  [real-account acceptance](docs/browser-login.md) remains pending.
 
 ## Later, in order
 

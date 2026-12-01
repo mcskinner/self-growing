@@ -26,6 +26,7 @@ await page.route('**/*', async route => {
   const url = new URL(route.request().url());
   if (url.hostname !== 'reader.test') { unexpected.push(url.href); return route.abort(); }
   const json = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  if (url.pathname === '/api/login') return json({ status: 'idle', id: null, active: false });
   if (url.pathname === '/api/documents/tree') return json({ entries: [{ path: '/fixtures/index.md', name: 'index.md' }] });
   if (url.pathname === '/api/documents/resolve') {
     assert.equal(url.searchParams.get('link'), 'next.md');

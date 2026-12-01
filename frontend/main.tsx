@@ -11,6 +11,7 @@ import './transcript';
 import './style.css';
 import './reader.css';
 import { DocumentPicker, DocumentView, ProjectDocs } from './documents';
+import { PiLogin } from './pi-login';
 import { appendDocumentQuote, MAX_DRAFT_LENGTH, type DocumentQuote } from './document-quotes';
 
 interface State {
@@ -96,7 +97,8 @@ function Chat({ state, connected, docsOpen, onToggleDocs, quote, onQuoteAdded }:
   const cursorKey = chatKey(state.sessionId, 'draft-cursor');
   const [showDetails, setShowDetails] = useState(() => localStorage.getItem('show-chat-details') === 'true');
   const [draft, setDraft] = useState(() => sessionStorage.getItem(draftKey) || '');
-  const messages = useMessageQueue(connected, state.sessionId);
+  const [loginActive, setLoginActive] = useState(false);
+  const messages = useMessageQueue(connected && !loginActive, state.sessionId);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [startingSession, setStartingSession] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -178,13 +180,13 @@ function Chat({ state, connected, docsOpen, onToggleDocs, quote, onQuoteAdded }:
   useEffect(() => { localStorage.setItem('show-chat-details', String(showDetails)); }, [showDetails]);
 
   function send() {
-    if (!draft.trim() || stopping || startingSession || !connected) return;
+    if (!draft.trim() || stopping || startingSession || loginActive || !connected) return;
     messages.enqueue(draft);
     setDraft(''); setError(''); follow.current = true;
     input.current?.focus();
   }
 
-  const switchingBlocked = !connected || state.busy || !!messages.queue.length || startingSession || stopping;
+  const switchingBlocked = !connected || state.busy || loginActive || !!messages.queue.length || startingSession || stopping;
 
   async function changeChat(sessionId?: string) {
     if (switchingBlocked || sessionId === state.sessionId) return;
@@ -236,6 +238,7 @@ function Chat({ state, connected, docsOpen, onToggleDocs, quote, onQuoteAdded }:
       <a className="brand" href="/" aria-label="Self-growing home"><span className="seed" aria-hidden="true">✳</span><span className="brand-name">self-growing</span></a>
       <div className="header-actions">
         <span className="connection" title="Connection to the local chat backend"><i className={connected ? 'online' : ''} />{connected ? 'Connected' : 'Reconnecting…'}</span>
+        <PiLogin blocked={!connected || state.busy || !!messages.queue.length || startingSession || stopping} onActive={setLoginActive} />
         <DocumentPicker open={docsOpen} onToggle={onToggleDocs} />
         <ChatDisplay showDetails={showDetails} onChange={setShowDetails} />
       </div>
@@ -294,7 +297,7 @@ function Chat({ state, connected, docsOpen, onToggleDocs, quote, onQuoteAdded }:
           }} />
         {state.busy && <button type="button" className="stop-button" disabled={stopping || startingSession}
           onClick={() => void stop()} aria-label="Stop Pi and pause unsent messages" title="Stop Pi">■</button>}
-        <button type="submit" disabled={!draft.trim() || stopping || startingSession || !connected}
+        <button type="submit" disabled={!draft.trim() || stopping || startingSession || loginActive || !connected}
           aria-label={state.busy ? 'Steer Pi' : 'Send message'} title={state.busy ? 'Send at the next tool/turn boundary' : 'Send'}>↑</button>
       </form>
       <div className="footnote"><span>Pi can edit files and run commands in this workspace.</span><span>Enter to {state.busy ? 'steer' : 'send'} · Shift + Enter for a new line</span></div>

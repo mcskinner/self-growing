@@ -100,6 +100,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid #6f8859; outline-offs
 .history-date { color: #858b7e; font-size: 11px; }
 .stop-button { background: #eeeee7; color: #737b69; font-size: 16px; }
 .stop-button:hover { background: #e1e5d8; }
+.pi-login { width: 480px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px);
+  overflow: auto; padding: 20px; border: 1px solid #dce1d3; border-radius: 12px;
+  background: #fffefa; color: inherit; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.pi-login::backdrop { background: #292e2959; }
+.login-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.login-heading h2 { margin: 0; font-size: 16px; }
+.pi-login form { flex-wrap: wrap; padding: 12px; border-radius: 10px; }
+.pi-login label { display: flex; flex: 1 1 100%; min-width: 0; flex-direction: column; gap: 6px; }
+.pi-login input, .pi-login select { width: 100%; min-width: 0; padding: 8px; font: inherit;
+  border: 1px solid #dce1d3; border-radius: 6px; background: #fffefa; color: inherit; }
+.pi-login form button { width: auto; height: auto; padding: 8px 12px; font-size: 13px; }
+.pi-login code { white-space: pre-wrap; }
 @keyframes breathe { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) {
   .pulse { animation: none; }
