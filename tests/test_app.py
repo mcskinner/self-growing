@@ -429,7 +429,13 @@ def test_reload_blocks_new_turns(client):
     assert client.post("/api/chat", json={"message": "Hi"}).status_code == 503
 
 
-def test_local_security(client):
+@pytest.mark.parametrize("web_port", [None, "5174"])
+def test_local_security(client, monkeypatch, web_port):
+    if web_port is None:
+        monkeypatch.delenv("WEB_PORT", raising=False)
+    else:
+        monkeypatch.setenv("WEB_PORT", web_port)
+    port = web_port or "5173"
     assert (
         client.post(
             "/api/chat",
@@ -441,4 +447,12 @@ def test_local_security(client):
         == 403
     )
     assert client.get("/api/state", headers={"Host": "evil.example"}).status_code == 400
-    assert client.get("/api/state", headers={"Origin": "http://127.0.0.1:5173"}).status_code == 200
+    for host in ("127.0.0.1", "localhost"):
+        assert (
+            client.get("/api/state", headers={"Origin": f"http://{host}:{port}"}).status_code == 200
+        )
+        wrong_port = "5174" if port == "5173" else "5173"
+        assert (
+            client.get("/api/state", headers={"Origin": f"http://{host}:{wrong_port}"}).status_code
+            == 403
+        )
